@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Celebrity Brand Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .status-online { background-color: #10b981; }
+        .status-offline { background-color: #ef4444; }
+        .status-warning { background-color: #f59e0b; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .channel-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #3b82f6;
+            transition: transform 0.3s ease;
+        }
+        
+        .channel-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .quality-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quality-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-left: 4px solid #10b981;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification-toast.show {
+            transform: translateX(0);
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Notification Toast -->
+    <div id="notification-toast" class="notification-toast">
+        <div class="flex items-center">
+            <div class="text-green-500 mr-3">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="font-semibold text-gray-900" id="toast-title">Video Generated</p>
+                <p class="text-sm text-gray-600" id="toast-message">New video posted to @AIFoodieTH</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center">
+                    <div class="text-4xl mr-4">🎬</div>
+                    <div>
+                        <h1 class="text-3xl font-bold">AI Celebrity Brand Dashboard</h1>
+                        <p class="text-sm opacity-80">Real-time monitoring & analytics</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center glass-effect px-4 py-2 rounded-lg">
+                        <span class="status-indicator status-online"></span>
+                        <span class="text-sm font-medium">System Online</span>
+                    </div>
+                    <div class="text-sm opacity-80" id="last-update">
+                        Last updated: <span id="timestamp" class="font-mono">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- System Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="metric-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80">Videos Today</p>
+                        <p class="text-3xl font-bold" id="videos-today">18</p>
+                        <p class="text-xs opacity-60">Target: 18/18</p>
+                    </div>
+                    <div class="text-4xl opacity-60">🎥</div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80">Avg Quality</p>
+                        <p class="text-3xl font-bold" id="avg-quality">87%</p>
+                        <p class="text-xs opacity-60">Min: 80%</p>
+                    </div>
+                    <div class="text-4xl opacity-60">⭐</div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80">Total Views</p>
+                        <p class="text-3xl font-bold" id="total-views">2.4M</p>
+                        <p class="text-xs opacity-60">+12% today</p>
+                    </div>
+                    <div class="text-4xl opacity-60">👁️</div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80">API Cost</p>
+                        <p class="text-3xl font-bold" id="api-cost">$24.50</p>
+                        <p class="text-xs opacity-60">Today</p>
+                    </div>
+                    <div class="text-4xl opacity-60">💰</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Channel Performance -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Channel Performance</h2>
+                <div class="flex items-center space-x-2">
+                    <div class="loading-spinner"></div>
+                    <span class="text-sm text-gray-500">Live updates</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- AIFoodieTH -->
+                <div class="channel-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mr-3">
+                                <span class="text-2xl">🍜</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-900">@AIFoodieTH</h3>
+                                <p class="text-sm text-gray-500">Thai Food Reviews</p>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-online"></span>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Videos Today</span>
+                            <span class="font-semibold">6/6</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Quality Score</span>
+                            <span class="font-semibold text-green-600">92%</span>
+                        </div>
+                        <div class="quality-bar">
+                            <div class="quality-indicator" style="width: 92%"></div>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Views Today</span>
+                            <span class="font-semibold">45.2K</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Last Posted</span>
+                            <span class="font-semibold text-blue-600">2 min ago</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AITravelTH -->
+                <div class="channel-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                <span class="text-2xl">✈️</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-900">@AITravelTH</h3>
+                                <p class="text-sm text-gray-500">Travel Destinations</p>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-online"></span>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Videos Today</span>
+                            <span class="font-semibold">6/6</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Quality Score</span>
+                            <span class="font-semibold text-green-600">89%</span>
+                        </div>
+                        <div class="quality-bar">
+                            <div class="quality-indicator" style="width: 89%"></div>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Views Today</span>
+                            <span class="font-semibold">38.7K</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Last Posted</span>
+                            <span class="font-semibold text-blue-600">5 min ago</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AIBusinessTH -->
+                <div class="channel-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                                <span class="text-2xl">💼</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-900">@AIBusinessTH</h3>
+                                <p class="text-sm text-gray-500">Business Insights</p>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-online"></span>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Videos Today</span>
+                            <span class="font-semibold">6/6</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Quality Score</span>
+                            <span class="font-semibold text-green-600">85%</span>
+                        </div>
+                        <div class="quality-bar">
+                            <div class="quality-indicator" style="width: 85%"></div>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Views Today</span>
+                            <span class="font-semibold">32.1K</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Last Posted</span>
+                            <span class="font-semibold text-blue-600">8 min ago</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Daily Performance Chart -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Daily Performance</h3>
+                <canvas id="dailyChart" width="400" height="200"></canvas>
+            </div>
+            
+            <!-- Quality Distribution -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Quality Distribution</h3>
+                <canvas id="qualityChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white rounded-2xl shadow-lg p-6">
+            <h3 class="text-xl font-bold text-gray-900 mb-6">Recent Activity</h3>
+            <div class="space-y-4" id="activity-feed">
+                <div class="flex items-center p-4 bg-green-50 rounded-lg border-l-4 border-green-400">
+                    <div class="flex-shrink-0">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-900">Video generated successfully</p>
+                        <p class="text-sm text-gray-500">@AIFoodieTH - "ส้มตำไทยแท้ รสชาติเด็ด" - Quality: 92%</p>
+                        <p class="text-xs text-gray-400">2 minutes ago</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center p-4 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                    <div class="flex-shrink-0">
+                        <i data-lucide="upload" class="w-5 h-5 text-blue-500"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-900">Posted to social media</p>
+                        <p class="text-sm text-gray-500">@AITravelTH - TikTok, YouTube, Facebook</p>
+                        <p class="text-xs text-gray-400">5 minutes ago</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center p-4 bg-yellow-50 rounded-lg border-l-4 border-yellow-400">
+                    <div class="flex-shrink-0">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-500"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-900">Quality enhancement applied</p>
+                        <p class="text-sm text-gray-500">@AIBusinessTH - Enhanced from 78% to 85%</p>
+                        <p class="text-xs text-gray-400">8 minutes ago</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Update timestamp
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('timestamp').textContent = now.toLocaleTimeString();
+        }
+        
+        // Show notification
+        function showNotification(title, message) {
+            const toast = document.getElementById('notification-toast');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        // Initialize charts
+        function initCharts() {
+            // Daily Performance Chart
+            const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+            new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Videos Generated',
+                        data: [18, 18, 17, 18, 18, 16, 18],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Quality Score',
+                        data: [85, 87, 83, 89, 92, 88, 87],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 20
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 70,
+                            max: 100,
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        }
+                    }
+                }
+            });
+
+            // Quality Distribution Chart
+            const qualityCtx = document.getElementById('qualityChart').getContext('2d');
+            new Chart(qualityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Excellent (90-100%)', 'Good (80-89%)', 'Fair (70-79%)', 'Poor (<70%)'],
+                    datasets: [{
+                        data: [45, 38, 12, 5],
+                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Simulate real-time updates
+        function simulateUpdates() {
+            const channels = ['@AIFoodieTH', '@AITravelTH', '@AIBusinessTH', '@AITechTH', '@AILifestyleTH', '@AIEducationTH'];
+            const topics = ['ส้มตำไทยแท้', 'เที่ยวเชียงใหม่', 'AI Startup Tips', 'iPhone 15 Review', 'Yoga Morning', 'English Grammar'];
+            
+            setInterval(() => {
+                const randomChannel = channels[Math.floor(Math.random() * channels.length)];
+                const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+                const quality = Math.floor(Math.random() * 20) + 80; // 80-100%
+                
+                showNotification('Video Generated', `${randomChannel} - "${randomTopic}" - Quality: ${quality}%`);
+                
+                // Update metrics
+                const currentVideos = parseInt(document.getElementById('videos-today').textContent);
+                if (currentVideos < 18) {
+                    document.getElementById('videos-today').textContent = currentVideos + 1;
+                }
+                
+                // Update views
+                const currentViews = parseFloat(document.getElementById('total-views').textContent);
+                const newViews = (currentViews + Math.random() * 0.1).toFixed(1);
+                document.getElementById('total-views').textContent = newViews + 'M';
+                
+            }, 10000); // Every 10 seconds
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTimestamp();
+            setInterval(updateTimestamp, 1000);
+            initCharts();
+            simulateUpdates();
+            
+            // Show welcome notification
+            setTimeout(() => {
+                showNotification('Dashboard Online', 'AI Celebrity Brand monitoring system is active');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
